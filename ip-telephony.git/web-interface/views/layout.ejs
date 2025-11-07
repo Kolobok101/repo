@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title || 'IP-телефония' %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background-color: #343a40;
+        }
+        .sidebar .nav-link {
+            color: #fff;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #495057;
+        }
+        .sidebar .nav-link.active {
+            background-color: #007bff;
+        }
+        .main-content {
+            margin-left: 0;
+        }
+        @media (min-width: 768px) {
+            .main-content {
+                margin-left: 250px;
+            }
+        }
+        .status-online { color: #28a745; }
+        .status-offline { color: #dc3545; }
+        .status-busy { color: #ffc107; }
+    </style>
+</head>
+<body>
+    <% if (typeof user !== 'undefined') { %>
+    <!-- Боковая панель -->
+    <nav class="sidebar position-fixed top-0 start-0 d-none d-md-block" style="width: 250px;">
+        <div class="p-3">
+            <h5 class="text-white">IP-телефония</h5>
+            <hr class="text-white">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard">
+                        <i class="fas fa-tachometer-alt me-2"></i>Панель управления
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/users">
+                        <i class="fas fa-users me-2"></i>Пользователи
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/trunks">
+                        <i class="fas fa-phone me-2"></i>SIP Транки
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/statistics">
+                        <i class="fas fa-chart-bar me-2"></i>Статистика
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/settings">
+                        <i class="fas fa-cog me-2"></i>Настройки
+                    </a>
+                </li>
+                <li class="nav-item mt-3">
+                    <a class="nav-link text-warning" href="/logout">
+                        <i class="fas fa-sign-out-alt me-2"></i>Выход
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Верхняя панель для мобильных -->
+    <nav class="navbar navbar-dark bg-dark d-md-none">
+        <div class="container-fluid">
+            <span class="navbar-brand">IP-телефония</span>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+        <div class="collapse navbar-collapse" id="mobileNav">
+            <ul class="navbar-nav">
+                <li class="nav-item"><a class="nav-link" href="/dashboard">Панель управления</a></li>
+                <li class="nav-item"><a class="nav-link" href="/users">Пользователи</a></li>
+                <li class="nav-item"><a class="nav-link" href="/trunks">SIP Транки</a></li>
+                <li class="nav-item"><a class="nav-link" href="/statistics">Статистика</a></li>
+                <li class="nav-item"><a class="nav-link" href="/settings">Настройки</a></li>
+                <li class="nav-item"><a class="nav-link" href="/logout">Выход</a></li>
+            </ul>
+        </div>
+    </nav>
+    <% } %>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <% if (typeof user !== 'undefined') { %>
+        <div class="container-fluid p-4">
+            <div class="row mb-3">
+                <div class="col">
+                    <h1><%= title || 'IP-телефония' %></h1>
+                    <small class="text-muted">Добро пожаловать, <%= user.username %>!</small>
+                </div>
+            </div>
+        <% } %>
+        
+        <%- body %>
+        
+        <% if (typeof user !== 'undefined') { %>
+        </div>
+        <% } %>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    
+    <% if (typeof user !== 'undefined') { %>
+    <script>
+        // Инициализация Socket.IO для реального времени
+        const socket = io();
+        
+        // Функции для работы с API
+        async function fetchAPI(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                return await response.json();
+            } catch (error) {
+                console.error('Ошибка API:', error);
+                return { error: error.message };
+            }
+        }
+
+        // Обновление статуса в реальном времени
+        function updateSystemStatus() {
+            fetchAPI('/api/sip-peers').then(data => {
+                if (!data.error) {
+                    console.log('SIP пиры обновлены');
+                }
+            });
+        }
+
+        // Обновляем статус каждые 30 секунд
+        setInterval(updateSystemStatus, 30000);
+        
+        // Первоначальное обновление
+        updateSystemStatus();
+    </script>
+    <% } %>
+</body>
+</html>
